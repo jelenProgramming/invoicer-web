@@ -48,7 +48,7 @@ export default function Clients() {
         <textarea className="field field--area" placeholder="Address (optional)" value={form.address} onChange={set('address')} rows={2} />
         {error && <div className="form-error">{error}</div>}
         <button className="btn btn--primary" type="submit" disabled={busy}>
-          {busy ? 'Saving…' : 'Add client'}
+          {busy ? 'Saving...' : 'Add client'}
         </button>
       </form>
 
@@ -62,7 +62,7 @@ export default function Clients() {
               <li key={c.id} className="clist__row">
                 <div>
                   <div className="clist__name">{c.name}</div>
-                  <div className="clist__sub">{c.email || 'no email'} · {c.invoices_count} invoices</div>
+                  <div className="clist__sub">{c.email || 'no email'} | {c.invoices_count} invoices</div>
                 </div>
                 <button className="clist__del" onClick={() => remove(c.id)}>×</button>
               </li>

@@ -91,7 +91,7 @@ export default function Invoices() {
               <span className="r invtable__total">{money(inv.total)}</span>
               <span className="invtable__actions">
                 <button className="mini" onClick={() => getPdf(inv)} disabled={pdfBusy === inv.id}>
-                  {pdfBusy === inv.id ? '…' : 'PDF'}
+                  {pdfBusy === inv.id ? '...' : 'PDF'}
                 </button>
                 <button className="mini mini--del" onClick={() => remove(inv.id)}>×</button>
               </span>

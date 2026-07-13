@@ -31,7 +31,7 @@ export default function App() {
     setUser(null)
   }
 
-  if (booting) return <div className="boot">Loading…</div>
+  if (booting) return <div className="boot">Loading...</div>
   if (!user) return <Auth onAuthed={setUser} />
 
   return (

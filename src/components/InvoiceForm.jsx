@@ -136,7 +136,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
       <div className="iform__actions">
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
         <button type="submit" className="btn btn--primary" disabled={busy}>
-          {busy ? 'Creating…' : 'Create invoice'}
+          {busy ? 'Creating...' : 'Create invoice'}
         </button>
       </div>
     </form>

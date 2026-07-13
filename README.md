@@ -1,4 +1,4 @@
-# Invoicer — Web
+# Invoicer - Web
 
 React + Vite dashboard for the Invoicer API. Sign up, add clients, build
 invoices with line items and live totals, set status, and download a PDF.
