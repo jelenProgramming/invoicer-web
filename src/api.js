@@ -62,5 +62,5 @@ export async function downloadPdf(invoice) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000) //safari drops the download if the url dies right after click
 }
