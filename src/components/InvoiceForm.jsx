@@ -3,6 +3,8 @@ import { api } from '../api'
 
 const today = () => new Date().toLocaleDateString('en-CA') //yyyy-mm-dd in local time, toISOString is utc
 const emptyItem = () => ({ description: '', quantity: 1, unit_price: 0 })
+const to_number = (value) => Number(value) || 0 //empty or half-typed inputs count as 0
+const line_amount = (it) => to_number(it.quantity) * to_number(it.unit_price)
 
 export default function InvoiceForm({ onCreated, onCancel }) {
   const [clients, setClients] = useState([])
@@ -33,8 +35,8 @@ export default function InvoiceForm({ onCreated, onCancel }) {
   const addItem = () => setItems([...items, emptyItem()])
   const removeItem = (i) => setItems(items.length > 1 ? items.filter((_, idx) => idx !== i) : items)
 
-  const subtotal = items.reduce((s, it) => s + (Number(it.quantity) || 0) * (Number(it.unit_price) || 0), 0)
-  const tax = subtotal * ((Number(form.tax_rate) || 0) / 100)
+  const subtotal = items.reduce((sum, it) => sum + line_amount(it), 0)
+  const tax = subtotal * (to_number(form.tax_rate) / 100)
   const total = subtotal + tax
 
   async function submit(e) {
@@ -45,12 +47,12 @@ export default function InvoiceForm({ onCreated, onCancel }) {
       const payload = {
         ...form,
         client_id: Number(form.client_id),
-        tax_rate: Number(form.tax_rate) || 0,
+        tax_rate: to_number(form.tax_rate),
         due_date: form.due_date || null,
         items: items.map((it) => ({
           description: it.description,
-          quantity: Number(it.quantity) || 0,
-          unit_price: Number(it.unit_price) || 0,
+          quantity: to_number(it.quantity),
+          unit_price: to_number(it.unit_price),
         })),
       }
       const created = await api.createInvoice(payload)
@@ -112,7 +114,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
             <input className="field" placeholder="Service or product" value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} />
             <input className="field" type="number" min="0" step="0.01" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
             <input className="field" type="number" min="0" step="0.01" value={it.unit_price} onChange={(e) => setItem(i, 'unit_price', e.target.value)} />
-            <div className="items__amt">€{((Number(it.quantity) || 0) * (Number(it.unit_price) || 0)).toFixed(2)}</div>
+            <div className="items__amt">€{line_amount(it).toFixed(2)}</div>
             <button type="button" className="items__del" onClick={() => removeItem(i)}>×</button>
           </div>
         ))}
