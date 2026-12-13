@@ -6,17 +6,18 @@ export const token = {
   clear: () => localStorage.removeItem('invoicer_token'),
 }
 
-async function req(path, options = {}) {
+//both req and downloadPdf need these, so they're built in one place
+function auth_headers() {
+  const headers = { Accept: 'application/json' } //so laravel answers errors with json instead of a redirect
   const t = token.get()
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...(t ? { Authorization: `Bearer ${t}` } : {}),
-      ...options.headers,
-    },
-  })
+  if (t) headers.Authorization = `Bearer ${t}` //no token yet on login/register
+  return headers
+}
+
+async function req(path, options = {}) {
+  const headers = auth_headers()
+  headers['Content-Type'] = 'application/json'
+  const res = await fetch(`${BASE}${path}`, { ...options, headers })
   if (res.status === 401) {
     token.clear()
     throw new Error('Session expired. Please log in again.')
@@ -47,10 +48,7 @@ export const api = {
 
 // PDF needs the auth header, so fetch as a blob and trigger a download.
 export async function downloadPdf(invoice) {
-  const t = token.get()
-  const res = await fetch(`${BASE}/api/invoices/${invoice.id}/pdf`, {
-    headers: { Accept: 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
-  })
+  const res = await fetch(`${BASE}/api/invoices/${invoice.id}/pdf`, { headers: auth_headers() })
   if (!res.ok) throw new Error('Could not generate PDF')
   const blob = await res.blob()
   const url = URL.createObjectURL(blob)
