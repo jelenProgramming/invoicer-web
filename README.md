@@ -3,6 +3,11 @@
 React + Vite dashboard for the Invoicer API. Sign up, add clients, build
 invoices with line items and live totals, set status, and download a PDF.
 
+Live: https://invoicer-web-five.vercel.app
+API: [jelenProgramming/invoicer-api](https://github.com/jelenProgramming/invoicer-api) (Laravel)
+
+Stack: React 18, Vite 5, plain CSS, `fetch` for the API calls.
+
 ## Run locally
 
 ```bash
@@ -11,7 +16,7 @@ cp .env.example .env       # point VITE_API_URL at your API
 npm run dev
 ```
 
-Make sure the Laravel API is running (see the `invoicer` repo).
+Make sure the Laravel API is running (see [invoicer-api](https://github.com/jelenProgramming/invoicer-api)).
 
 ## Deploy to Vercel
 
