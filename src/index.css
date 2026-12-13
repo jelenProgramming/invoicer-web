@@ -134,11 +134,13 @@ body {
 .iform__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 
 @media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px; }
   .statcards { grid-template-columns: repeat(2, 1fr); }
-  .iform__top { grid-template-columns: 1fr 1fr; }
+  .iform__top { grid-template-columns: 1fr; } /* selects and date inputs don't shrink, two columns overflowed the card */
   .invtable__head { display: none; }
   .invtable__row { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
   .cform__grid { grid-template-columns: 1fr; }
   .items__head { display: none; }
-  .items__row { grid-template-columns: 1fr 1fr; }
+  .items__row { grid-template-columns: 1fr 1fr 1fr 32px; }
+  .items__row .field:first-child { grid-column: 1 / -1; } /* description gets its own line, qty, price, amount and x go under it */
 }
