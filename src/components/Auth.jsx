@@ -1,30 +1,34 @@
 import { useState } from 'react'
-import { api, token } from '../api'
+import { api, saveToken } from '../api'
 
-export default function Auth({ onAuthed }) {
-  const [mode, setMode] = useState('login')
+export default function Auth({ onLogin }) {
+  const [mode, setMode] = useState('login') //'login' or 'register', same form for both
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  function change(e) {
+    setForm({ ...form, [e.target.name]: e.target.value }) //input name matches the key in form
+  }
 
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      const fn = mode === 'login' ? api.login : api.register
-      const payload = mode === 'login' ? { email: form.email, password: form.password } : form
-      const res = await fn(payload)
-      token.set(res.token)
-      onAuthed(res.user)
+      let res
+      if (mode === 'login') res = await api.login({ email: form.email, password: form.password })
+      else res = await api.register(form)
+      saveToken(res.token)
+      onLogin(res.user)
     } catch (err) {
       setError(err.message)
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
+
+  let buttonText = mode === 'login' ? 'Log in' : 'Create account'
+  if (busy) buttonText = 'Please wait...'
 
   return (
     <div className="auth">
@@ -44,14 +48,12 @@ export default function Auth({ onAuthed }) {
         </div>
 
         <form onSubmit={submit}>
-          {mode === 'register' && (
-            <input className="field" placeholder="Your name" value={form.name} onChange={set('name')} />
-          )}
-          <input className="field" type="email" placeholder="Email" value={form.email} onChange={set('email')} />
-          <input className="field" type="password" placeholder="Password" value={form.password} onChange={set('password')} />
+          {mode === 'register' && <input className="field" name="name" placeholder="Your name" value={form.name} onChange={change} />}
+          <input className="field" name="email" type="email" placeholder="Email" value={form.email} onChange={change} />
+          <input className="field" name="password" type="password" placeholder="Password" value={form.password} onChange={change} />
           {error && <div className="auth__error">{error}</div>}
           <button className="auth__btn" type="submit" disabled={busy}>
-            {busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Create account'}
+            {buttonText}
           </button>
         </form>
       </div>

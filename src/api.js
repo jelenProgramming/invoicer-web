@@ -1,64 +1,80 @@
-const BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '') //strip a trailing slash so I never get "//api"
 
-export const token = {
-  get: () => localStorage.getItem('invoicer_token'),
-  set: (t) => localStorage.setItem('invoicer_token', t),
-  clear: () => localStorage.removeItem('invoicer_token'),
+// region token
+// I store the token in localStorage so a refresh keeps you logged in
+export function getToken() {
+  return localStorage.getItem('invoicer_token')
 }
 
-async function req(path, options = {}) {
-  const t = token.get()
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...(t ? { Authorization: `Bearer ${t}` } : {}),
-      ...options.headers,
-    },
-  })
+export function saveToken(token) {
+  localStorage.setItem('invoicer_token', token)
+}
+
+export function clearToken() {
+  localStorage.removeItem('invoicer_token')
+}
+// endregion
+
+// region requests
+function makeHeaders() {
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' } //Accept json so Laravel answers errors with json, not an html page
+  const token = getToken()
+  if (token) headers.Authorization = 'Bearer ' + token
+  return headers
+}
+
+async function send(path, method = 'GET', data = null) {
+  const options = { method, headers: makeHeaders() }
+  if (data) options.body = JSON.stringify(data)
+
+  const res = await fetch(API_URL + path, options)
   if (res.status === 401) {
-    token.clear()
+    clearToken() //token expired or was revoked, no point keeping it
     throw new Error('Session expired. Please log in again.')
   }
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    throw new Error(body.message || 'Request failed')
+
+  let body = {}
+  try {
+    body = await res.json()
+  } catch {
+    //some responses have no json body, that's fine
   }
+  if (!res.ok) throw new Error(body.message || 'Request failed') //Laravel puts validation errors in message too
   return body
 }
 
 export const api = {
-  register: (d) => req('/api/register', { method: 'POST', body: JSON.stringify(d) }),
-  login: (d) => req('/api/login', { method: 'POST', body: JSON.stringify(d) }),
-  logout: () => req('/api/logout', { method: 'POST' }),
-  me: () => req('/api/me'),
+  register: (data) => send('/api/register', 'POST', data),
+  login: (data) => send('/api/login', 'POST', data),
+  logout: () => send('/api/logout', 'POST'),
+  me: () => send('/api/me'),
 
-  stats: () => req('/api/stats'),
+  stats: () => send('/api/stats'),
 
-  clients: () => req('/api/clients'),
-  createClient: (d) => req('/api/clients', { method: 'POST', body: JSON.stringify(d) }),
-  deleteClient: (id) => req(`/api/clients/${id}`, { method: 'DELETE' }),
+  clients: () => send('/api/clients'),
+  createClient: (data) => send('/api/clients', 'POST', data),
+  deleteClient: (id) => send('/api/clients/' + id, 'DELETE'),
 
-  invoices: () => req('/api/invoices'),
-  createInvoice: (d) => req('/api/invoices', { method: 'POST', body: JSON.stringify(d) }),
-  deleteInvoice: (id) => req(`/api/invoices/${id}`, { method: 'DELETE' }),
+  invoices: () => send('/api/invoices'),
+  createInvoice: (data) => send('/api/invoices', 'POST', data),
+  deleteInvoice: (id) => send('/api/invoices/' + id, 'DELETE'),
 }
+// endregion
 
-// PDF needs the auth header, so fetch as a blob and trigger a download.
+// region pdf
+// a plain <a href> can't send the Authorization header, so I fetch the pdf myself and save the blob
 export async function downloadPdf(invoice) {
-  const t = token.get()
-  const res = await fetch(`${BASE}/api/invoices/${invoice.id}/pdf`, {
-    headers: { Accept: 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
-  })
+  const res = await fetch(API_URL + '/api/invoices/' + invoice.id + '/pdf', { headers: makeHeaders() })
   if (!res.ok) throw new Error('Could not generate PDF')
+
   const blob = await res.blob()
   const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${invoice.number}.pdf`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = invoice.number + '.pdf'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url) //free the blob, otherwise it stays in memory until the tab closes
 }
+// endregion

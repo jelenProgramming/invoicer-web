@@ -1,38 +1,40 @@
 import { useEffect, useState } from 'react'
-import { api, token } from './api'
+import { api, getToken, clearToken } from './api'
 import Auth from './components/Auth'
 import Invoices from './components/Invoices'
 import Clients from './components/Clients'
 
 export default function App() {
   const [user, setUser] = useState(null)
-  const [booting, setBooting] = useState(true)
+  const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('invoices')
 
   useEffect(() => {
-    if (!token.get()) {
-      setBooting(false)
-      return
+    async function loadUser() {
+      if (getToken()) {
+        try {
+          setUser(await api.me()) //saved token still works, skip the login screen
+        } catch {
+          clearToken()
+        }
+      }
+      setLoading(false)
     }
-    api
-      .me()
-      .then(setUser)
-      .catch(() => token.clear())
-      .finally(() => setBooting(false))
+    loadUser()
   }, [])
 
   async function logout() {
     try {
       await api.logout()
     } catch {
-      // ignore
+      //even if the server call fails, I still log out locally
     }
-    token.clear()
+    clearToken()
     setUser(null)
   }
 
-  if (booting) return <div className="boot">Loading...</div>
-  if (!user) return <Auth onAuthed={setUser} />
+  if (loading) return <div className="boot">Loading...</div>
+  if (!user) return <Auth onLogin={setUser} />
 
   return (
     <div className="app">
@@ -42,10 +44,10 @@ export default function App() {
           <span className="topbar__name">Invoicer</span>
         </div>
         <nav className="tabs">
-          <button className={`tab ${tab === 'invoices' ? 'tab--on' : ''}`} onClick={() => setTab('invoices')}>
+          <button className={tab === 'invoices' ? 'tab tab--on' : 'tab'} onClick={() => setTab('invoices')}>
             Invoices
           </button>
-          <button className={`tab ${tab === 'clients' ? 'tab--on' : ''}`} onClick={() => setTab('clients')}>
+          <button className={tab === 'clients' ? 'tab tab--on' : 'tab'} onClick={() => setTab('clients')}>
             Clients
           </button>
         </nav>
@@ -58,7 +60,8 @@ export default function App() {
       </header>
 
       <main className="main">
-        {tab === 'invoices' ? <Invoices /> : <Clients />}
+        {tab === 'invoices' && <Invoices />}
+        {tab === 'clients' && <Clients />}
       </main>
     </div>
   )

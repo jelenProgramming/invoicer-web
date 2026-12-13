@@ -1,40 +1,53 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
+const emptyClient = { name: '', email: '', address: '' }
+
 export default function Clients() {
   const [clients, setClients] = useState([])
-  const [form, setForm] = useState({ name: '', email: '', address: '' })
+  const [form, setForm] = useState(emptyClient)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
-
-  function load() {
-    api.clients().then(setClients).catch((e) => setError(e.message))
+  async function load() {
+    try {
+      setClients(await api.clients())
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
-  useEffect(load, [])
+  useEffect(() => {
+    load()
+  }, [])
+
+  function change(e) {
+    setForm({ ...form, [e.target.name]: e.target.value })
+  }
 
   async function add(e) {
     e.preventDefault()
-    if (!form.name.trim()) return
+    if (!form.name.trim()) return //name is the only required field
     setBusy(true)
     setError('')
     try {
       await api.createClient(form)
-      setForm({ name: '', email: '', address: '' })
+      setForm(emptyClient)
       load()
     } catch (err) {
       setError(err.message)
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
 
   async function remove(id) {
-    if (!confirm('Delete this client and all their invoices?')) return
-    await api.deleteClient(id)
-    load()
+    if (!confirm('Delete this client and all their invoices?')) return //the API cascades, so the invoices really are gone
+    try {
+      await api.deleteClient(id)
+      load()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
@@ -42,10 +55,10 @@ export default function Clients() {
       <form className="card cform" onSubmit={add}>
         <h2 className="card__title">Add a client</h2>
         <div className="cform__grid">
-          <input className="field" placeholder="Client name *" value={form.name} onChange={set('name')} />
-          <input className="field" type="email" placeholder="Email" value={form.email} onChange={set('email')} />
+          <input className="field" name="name" placeholder="Client name *" value={form.name} onChange={change} />
+          <input className="field" name="email" type="email" placeholder="Email" value={form.email} onChange={change} />
         </div>
-        <textarea className="field field--area" placeholder="Address (optional)" value={form.address} onChange={set('address')} rows={2} />
+        <textarea className="field field--area" name="address" placeholder="Address (optional)" value={form.address} onChange={change} rows={2} />
         {error && <div className="form-error">{error}</div>}
         <button className="btn btn--primary" type="submit" disabled={busy}>
           {busy ? 'Saving...' : 'Add client'}
@@ -54,17 +67,20 @@ export default function Clients() {
 
       <div className="card">
         <h2 className="card__title">Your clients</h2>
-        {clients.length === 0 ? (
-          <p className="muted-row">No clients yet.</p>
-        ) : (
+        {clients.length === 0 && <p className="muted-row">No clients yet.</p>}
+        {clients.length > 0 && (
           <ul className="clist">
-            {clients.map((c) => (
-              <li key={c.id} className="clist__row">
+            {clients.map((client) => (
+              <li key={client.id} className="clist__row">
                 <div>
-                  <div className="clist__name">{c.name}</div>
-                  <div className="clist__sub">{c.email || 'no email'} | {c.invoices_count} invoices</div>
+                  <div className="clist__name">{client.name}</div>
+                  <div className="clist__sub">
+                    {client.email || 'no email'} | {client.invoices_count} invoices
+                  </div>
                 </div>
-                <button className="clist__del" onClick={() => remove(c.id)}>×</button>
+                <button className="clist__del" onClick={() => remove(client.id)}>
+                  ×
+                </button>
               </li>
             ))}
           </ul>

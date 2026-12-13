@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
-const today = () => new Date().toISOString().slice(0, 10)
-const emptyItem = () => ({ description: '', quantity: 1, unit_price: 0 })
+function today() {
+  return new Date().toISOString().slice(0, 10) //yyyy-mm-dd, the format <input type="date"> wants
+}
+
+function emptyItem() {
+  return { description: '', quantity: 1, unit_price: 0 }
+}
+
+function lineAmount(item) {
+  return (Number(item.quantity) || 0) * (Number(item.unit_price) || 0) //inputs give strings and '' while typing, || 0 keeps it from being NaN
+}
 
 export default function InvoiceForm({ onCreated, onCancel }) {
   const [clients, setClients] = useState([])
@@ -19,21 +28,40 @@ export default function InvoiceForm({ onCreated, onCancel }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    api.clients().then((c) => {
-      setClients(c)
-      if (c.length) setForm((f) => ({ ...f, client_id: String(c[0].id) }))
-    })
+    async function loadClients() {
+      try {
+        const list = await api.clients()
+        setClients(list)
+        if (list.length > 0) setForm((old) => ({ ...old, client_id: String(list[0].id) })) //preselect the first client
+      } catch (err) {
+        setError(err.message)
+      }
+    }
+    loadClients()
   }, [])
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
-
-  function setItem(i, k, v) {
-    setItems(items.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)))
+  function change(e) {
+    setForm({ ...form, [e.target.name]: e.target.value })
   }
-  const addItem = () => setItems([...items, emptyItem()])
-  const removeItem = (i) => setItems(items.length > 1 ? items.filter((_, idx) => idx !== i) : items)
 
-  const subtotal = items.reduce((s, it) => s + (Number(it.quantity) || 0) * (Number(it.unit_price) || 0), 0)
+  function changeItem(index, key, value) {
+    const copy = [...items] //never change state in place, React wouldn't notice
+    copy[index] = { ...copy[index], [key]: value }
+    setItems(copy)
+  }
+
+  function addItem() {
+    setItems([...items, emptyItem()])
+  }
+
+  function removeItem(index) {
+    if (items.length === 1) return //the API wants at least one line
+    setItems(items.filter((item, i) => i !== index))
+  }
+
+  //live totals, same math as the Invoice model on the API
+  let subtotal = 0
+  for (const item of items) subtotal += lineAmount(item)
   const tax = subtotal * ((Number(form.tax_rate) || 0) / 100)
   const total = subtotal + tax
 
@@ -42,23 +70,22 @@ export default function InvoiceForm({ onCreated, onCancel }) {
     setBusy(true)
     setError('')
     try {
-      const payload = {
+      const data = {
         ...form,
-        client_id: Number(form.client_id),
+        client_id: Number(form.client_id), //<select> values are always strings
         tax_rate: Number(form.tax_rate) || 0,
-        due_date: form.due_date || null,
-        items: items.map((it) => ({
-          description: it.description,
-          quantity: Number(it.quantity) || 0,
-          unit_price: Number(it.unit_price) || 0,
+        due_date: form.due_date || null, //empty date input is '', the API wants null
+        items: items.map((item) => ({
+          description: item.description,
+          quantity: Number(item.quantity) || 0,
+          unit_price: Number(item.unit_price) || 0,
         })),
       }
-      const created = await api.createInvoice(payload)
-      onCreated(created)
+      await api.createInvoice(data)
+      onCreated()
     } catch (err) {
       setError(err.message)
-    } finally {
-      setBusy(false)
+      setBusy(false) //only on error, on success this form is closed anyway
     }
   }
 
@@ -78,7 +105,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
       <div className="iform__top">
         <label className="lbl">
           Client
-          <select className="field" value={form.client_id} onChange={set('client_id')}>
+          <select className="field" value={form.client_id} name="client_id" onChange={change}>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
@@ -86,7 +113,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
         </label>
         <label className="lbl">
           Status
-          <select className="field" value={form.status} onChange={set('status')}>
+          <select className="field" value={form.status} name="status" onChange={change}>
             <option value="draft">Draft</option>
             <option value="sent">Sent</option>
             <option value="paid">Paid</option>
@@ -94,11 +121,11 @@ export default function InvoiceForm({ onCreated, onCancel }) {
         </label>
         <label className="lbl">
           Issue date
-          <input className="field" type="date" value={form.issue_date} onChange={set('issue_date')} />
+          <input className="field" type="date" value={form.issue_date} name="issue_date" onChange={change} />
         </label>
         <label className="lbl">
           Due date
-          <input className="field" type="date" value={form.due_date} onChange={set('due_date')} />
+          <input className="field" type="date" value={form.due_date} name="due_date" onChange={change} />
         </label>
       </div>
 
@@ -106,12 +133,13 @@ export default function InvoiceForm({ onCreated, onCancel }) {
         <div className="items__head">
           <span>Description</span><span>Qty</span><span>Unit €</span><span>Amount</span><span></span>
         </div>
-        {items.map((it, i) => (
+        {/* rows have no id yet, index as key is fine because every input is controlled */}
+        {items.map((item, i) => (
           <div className="items__row" key={i}>
-            <input className="field" placeholder="Service or product" value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} />
-            <input className="field" type="number" min="0" step="0.01" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
-            <input className="field" type="number" min="0" step="0.01" value={it.unit_price} onChange={(e) => setItem(i, 'unit_price', e.target.value)} />
-            <div className="items__amt">€{((Number(it.quantity) || 0) * (Number(it.unit_price) || 0)).toFixed(2)}</div>
+            <input className="field" placeholder="Service or product" value={item.description} onChange={(e) => changeItem(i, 'description', e.target.value)} />
+            <input className="field" type="number" min="0" step="0.01" value={item.quantity} onChange={(e) => changeItem(i, 'quantity', e.target.value)} />
+            <input className="field" type="number" min="0" step="0.01" value={item.unit_price} onChange={(e) => changeItem(i, 'unit_price', e.target.value)} />
+            <div className="items__amt">€{lineAmount(item).toFixed(2)}</div>
             <button type="button" className="items__del" onClick={() => removeItem(i)}>×</button>
           </div>
         ))}
@@ -121,7 +149,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
       <div className="iform__foot">
         <label className="lbl lbl--tax">
           Tax %
-          <input className="field" type="number" min="0" max="100" step="0.01" value={form.tax_rate} onChange={set('tax_rate')} />
+          <input className="field" type="number" min="0" max="100" step="0.01" value={form.tax_rate} name="tax_rate" onChange={change} />
         </label>
         <div className="totals">
           <div><span>Subtotal</span><span>€{subtotal.toFixed(2)}</span></div>
@@ -130,7 +158,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
         </div>
       </div>
 
-      <textarea className="field field--area" placeholder="Notes (optional)" value={form.notes} onChange={set('notes')} rows={2} />
+      <textarea className="field field--area" placeholder="Notes (optional)" value={form.notes} name="notes" onChange={change} rows={2} />
 
       {error && <div className="form-error">{error}</div>}
       <div className="iform__actions">
