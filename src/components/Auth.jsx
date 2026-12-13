@@ -26,6 +26,9 @@ export default function Auth({ onAuthed }) {
     }
   }
 
+  let buttonText = mode === 'login' ? 'Log in' : 'Create account'
+  if (busy) buttonText = 'Please wait...'
+
   return (
     <div className="auth">
       <div className="auth__card">
@@ -51,7 +54,7 @@ export default function Auth({ onAuthed }) {
           <input className="field" type="password" placeholder="Password" value={form.password} onChange={set('password')} />
           {error && <div className="auth__error">{error}</div>}
           <button className="auth__btn" type="submit" disabled={busy}>
-            {busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Create account'}
+            {buttonText}
           </button>
         </form>
       </div>
