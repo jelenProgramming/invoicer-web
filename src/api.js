@@ -6,6 +6,9 @@ export const token = {
   clear: () => localStorage.removeItem('invoicer_token'),
 }
 
+let sessionExpired = () => {}
+export const on_session_expired = (handler) => { sessionExpired = handler }
+
 //both req and downloadPdf need these, so they're built in one place
 function auth_headers() {
   const headers = { Accept: 'application/json' } //so laravel answers errors with json instead of a redirect
@@ -20,6 +23,7 @@ async function req(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, { ...options, headers })
   if (res.status === 401) {
     token.clear()
+    sessionExpired() //back to the login screen, every other call would 401 too
     throw new Error('Session expired. Please log in again.')
   }
   const body = await res.json().catch(() => ({}))

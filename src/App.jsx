@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, token } from './api'
+import { api, token, on_session_expired } from './api'
 import Auth from './components/Auth'
 import Invoices from './components/Invoices'
 import Clients from './components/Clients'
@@ -10,6 +10,7 @@ export default function App() {
   const [tab, setTab] = useState('invoices')
 
   useEffect(() => {
+    on_session_expired(() => setUser(null))
     if (!token.get()) {
       setBooting(false)
       return
