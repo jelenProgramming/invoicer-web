@@ -22,7 +22,7 @@ export default function InvoiceForm({ onCreated, onCancel }) {
     api.clients().then((c) => {
       setClients(c)
       if (c.length) setForm((f) => ({ ...f, client_id: String(c[0].id) }))
-    })
+    }).catch((err) => setError(err.message))
   }, [])
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
@@ -65,7 +65,8 @@ export default function InvoiceForm({ onCreated, onCancel }) {
   if (clients.length === 0) {
     return (
       <div className="card">
-        <p className="muted-row">Add a client first, then come back to create an invoice.</p>
+        {error && <div className="form-error">{error}</div>}
+        {!error && <p className="muted-row">Add a client first, then come back to create an invoice.</p>}
         <button className="btn" onClick={onCancel}>Back</button>
       </div>
     )
