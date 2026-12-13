@@ -40,8 +40,13 @@ export default function Invoices() {
 
   async function remove(id) {
     if (!confirm('Delete this invoice?')) return
-    await api.deleteInvoice(id)
-    load()
+    setError('')
+    try {
+      await api.deleteInvoice(id)
+      load()
+    } catch (err) {
+      setError(err.message) //otherwise a failed delete looks like nothing happened
+    }
   }
 
   async function getPdf(inv) {

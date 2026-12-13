@@ -33,8 +33,13 @@ export default function Clients() {
 
   async function remove(id) {
     if (!confirm('Delete this client and all their invoices?')) return
-    await api.deleteClient(id)
-    load()
+    setError('')
+    try {
+      await api.deleteClient(id)
+      load()
+    } catch (err) {
+      setError(err.message) //otherwise a failed delete looks like nothing happened
+    }
   }
 
   return (
