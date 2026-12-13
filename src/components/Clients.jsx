@@ -67,7 +67,7 @@ export default function Clients() {
               <li key={c.id} className="clist__row">
                 <div>
                   <div className="clist__name">{c.name}</div>
-                  <div className="clist__sub">{c.email || 'no email'} | {c.invoices_count} invoices</div>
+                  <div className="clist__sub">{c.email || 'no email'} | {c.invoices_count} {c.invoices_count === 1 ? 'invoice' : 'invoices'}</div>
                 </div>
                 <button className="clist__del" onClick={() => remove(c.id)}>×</button>
               </li>
