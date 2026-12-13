@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { api, downloadPdf } from '../api'
 import InvoiceForm from './InvoiceForm'
 
+//api sends dates as utc midnight, new Date() would show the day before west of utc
+const format_date = (iso) => iso.slice(0, 10).split('-').reverse().join('/')
+
 const money = (n) => '€' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function StatCards({ stats }) {
@@ -91,7 +94,7 @@ export default function Invoices() {
             <div className="invtable__row" key={inv.id}>
               <span className="invtable__num">{inv.number}</span>
               <span>{inv.client?.name}</span>
-              <span className="invtable__date">{new Date(inv.issue_date).toLocaleDateString('en-GB')}</span>
+              <span className="invtable__date">{format_date(inv.issue_date)}</span>
               <span><span className={`badge badge--${inv.status}`}>{inv.status}</span></span>
               <span className="r invtable__total">{money(inv.total)}</span>
               <span className="invtable__actions">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => new Date().toLocaleDateString('en-CA') //yyyy-mm-dd in local time, toISOString is utc
 const emptyItem = () => ({ description: '', quantity: 1, unit_price: 0 })
 
 export default function InvoiceForm({ onCreated, onCancel }) {
