@@ -32,10 +32,8 @@ export default function Auth({ onAuthed }) {
   return (
     <div className="auth">
       <div className="auth__card">
-        <div className="auth__brand">
-          <span className="auth__mark">€</span> Invoicer
-        </div>
-        <p className="auth__tag">Send clean invoices. Get paid.</p>
+        <h1 className="auth__brand">Invoicer</h1>
+        <p className="auth__tag">Invoices, clients and who still owes you.</p>
 
         <div className="auth__switch">
           <button className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>

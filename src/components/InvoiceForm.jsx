@@ -115,10 +115,10 @@ export default function InvoiceForm({ onCreated, onCancel }) {
             <input className="field" type="number" min="0" step="0.01" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
             <input className="field" type="number" min="0" step="0.01" value={it.unit_price} onChange={(e) => setItem(i, 'unit_price', e.target.value)} />
             <div className="items__amt">€{line_amount(it).toFixed(2)}</div>
-            <button type="button" className="items__del" onClick={() => removeItem(i)}>×</button>
+            <button type="button" className="link" onClick={() => removeItem(i)}>Remove</button>
           </div>
         ))}
-        <button type="button" className="btn btn--ghost" onClick={addItem}>+ Add line</button>
+        <button type="button" className="link" onClick={addItem}>+ Add line</button>
       </div>
 
       <div className="iform__foot">

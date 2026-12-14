@@ -38,10 +38,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar__brand">
-          <span className="topbar__mark">€</span>
-          <span className="topbar__name">Invoicer</span>
-        </div>
+        <div className="topbar__brand">Invoicer</div>
         <nav className="tabs">
           <button className={`tab ${tab === 'invoices' ? 'tab--on' : ''}`} onClick={() => setTab('invoices')}>
             Invoices

@@ -18,23 +18,28 @@ const invoice_with_status = (inv, status) => ({
 
 const money = (n) => '€' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-function StatCards({ stats }) {
+//same rule as the api: a draft never reached the client, so it can't be late
+const today = new Date().toLocaleDateString('sv') //sv gives yyyy-mm-dd in local time
+const is_overdue = (inv) => inv.status === 'sent' && inv.due_date && inv.due_date.slice(0, 10) < today
+
+function Balance({ stats }) { //the one question on this page: does anyone still owe me, and is it late
   if (!stats) return null
-  const cards = [
-    { label: 'Total invoiced', value: money(stats.total_invoiced) },
-    { label: 'Paid', value: money(stats.paid), tone: 'ok' },
-    { label: 'Outstanding', value: money(stats.outstanding), tone: 'warn' },
-    { label: 'Invoices', value: stats.count },
-  ]
+  if (stats.outstanding === 0) {
+    return (
+      <section className="balance balance--paid">
+        <p className="balance__big">Everything is paid.</p>
+        <p>{money(stats.paid)} from {stats.count} {stats.count === 1 ? 'invoice' : 'invoices'}.</p>
+      </section>
+    )
+  }
   return (
-    <div className="statcards">
-      {cards.map((c) => (
-        <div className={`statcard ${c.tone ? 'statcard--' + c.tone : ''}`} key={c.label}>
-          <div className="statcard__value">{c.value}</div>
-          <div className="statcard__label">{c.label}</div>
-        </div>
-      ))}
-    </div>
+    <section className={`balance ${stats.overdue > 0 ? 'balance--late' : ''}`}>
+      <p className="balance__big">{money(stats.outstanding)} unpaid</p>
+      <p>
+        {stats.overdue > 0 ? `${money(stats.overdue)} of it is past the due date.` : 'None of it is past the due date.'}
+        {' '}{money(stats.paid)} paid so far.
+      </p>
+    </section>
   )
 }
 
@@ -95,7 +100,7 @@ export default function Invoices() {
 
   return (
     <div className="invoices">
-      <StatCards stats={stats} />
+      <Balance stats={stats} />
 
       <div className="invoices__bar">
         <h2 className="section-h">Invoices</h2>
@@ -105,19 +110,20 @@ export default function Invoices() {
       {error && <div className="form-error">{error}</div>}
 
       {invoices.length === 0 ? (
-        <div className="card muted-row">No invoices yet. Create your first one.</div>
+        <p>No invoices yet. Create your first one.</p>
       ) : (
-        <div className="card invtable">
+        <div className="invtable">
           <div className="invtable__head">
-            <span>Number</span><span>Client</span><span>Issued</span><span>Status</span><span className="r">Total</span><span></span>
+            <span>Number</span><span>Client</span><span>Issued</span><span>Due</span><span>Status</span><span className="r">Total</span><span></span>
           </div>
           {invoices.map((inv) => (
-            <div className="invtable__row" key={inv.id}>
+            <div className={`invtable__row invtable__row--${is_overdue(inv) ? 'late' : inv.status}`} key={inv.id}>
               <span className="invtable__num">{inv.number}</span>
-              <span>{inv.client?.name}</span>
+              <span className="invtable__client">{inv.client?.name}</span>
               <span className="invtable__date">{format_date(inv.issue_date)}</span>
-              <span>
-                <select aria-label="Status" className={`badge badge--${inv.status}`} value={inv.status} onChange={(e) => changeStatus(inv, e.target.value)}>
+              <span className="invtable__due">{inv.due_date ? format_date(inv.due_date) : ''}{is_overdue(inv) && ', overdue'}</span>
+              <span className="invtable__status">
+                <select aria-label="Status" className="field" value={inv.status} onChange={(e) => changeStatus(inv, e.target.value)}>
                   <option value="draft">draft</option>
                   <option value="sent">sent</option>
                   <option value="paid">paid</option>
@@ -125,10 +131,10 @@ export default function Invoices() {
               </span>
               <span className="r invtable__total">{money(inv.total)}</span>
               <span className="invtable__actions">
-                <button className="mini" onClick={() => getPdf(inv)} disabled={pdfBusy === inv.id}>
-                  {pdfBusy === inv.id ? '...' : 'PDF'}
+                <button className="link" onClick={() => getPdf(inv)} disabled={pdfBusy === inv.id}>
+                  {pdfBusy === inv.id ? 'PDF...' : 'PDF'}
                 </button>
-                <button className="mini mini--del" onClick={() => remove(inv.id)}>×</button>
+                <button className="link" onClick={() => remove(inv.id)}>Delete</button>
               </span>
             </div>
           ))}
