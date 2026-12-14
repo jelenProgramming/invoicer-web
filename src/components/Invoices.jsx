@@ -134,7 +134,7 @@ export default function Invoices() {
                 <button className="link" onClick={() => getPdf(inv)} disabled={pdfBusy === inv.id}>
                   {pdfBusy === inv.id ? 'PDF...' : 'PDF'}
                 </button>
-                <button className="link" onClick={() => remove(inv.id)}>Delete</button>
+                <button className="link link--quiet" onClick={() => remove(inv.id)}>Delete</button>
               </span>
             </div>
           ))}

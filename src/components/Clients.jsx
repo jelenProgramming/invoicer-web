@@ -69,7 +69,7 @@ export default function Clients() {
                   <div className="clist__name">{c.name}</div>
                   <div className="clist__sub">{c.email || 'no email'} | {c.invoices_count} {c.invoices_count === 1 ? 'invoice' : 'invoices'}</div>
                 </div>
-                <button className="link" onClick={() => remove(c.id)}>Delete</button>
+                <button className="link link--quiet" onClick={() => remove(c.id)}>Delete</button>
               </li>
             ))}
           </ul>

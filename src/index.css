@@ -21,6 +21,8 @@ h1, h2, p { margin: 0; }
 .btn--primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn:disabled { cursor: default; opacity: 0.6; }
 .link { border: none; background: none; padding: 0.25rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.link--quiet { text-decoration: none; } /* delete stays quiet next to PDF, it shows itself on hover */
+.link--quiet:hover, .link--quiet:focus-visible { color: var(--late); text-decoration: underline; }
 .form-error { font-weight: 700; color: var(--late); margin: 0 0 0.75rem; }
 .lbl { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; }
 .lbl .field { margin-bottom: 0; font-weight: 400; }
