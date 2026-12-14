@@ -47,6 +47,7 @@ export const api = {
 
   invoices: () => req('/api/invoices'),
   createInvoice: (d) => req('/api/invoices', { method: 'POST', body: JSON.stringify(d) }),
+  updateInvoice: (id, d) => req(`/api/invoices/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
   deleteInvoice: (id) => req(`/api/invoices/${id}`, { method: 'DELETE' }),
 }
 

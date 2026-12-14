@@ -5,6 +5,17 @@ import InvoiceForm from './InvoiceForm'
 //api sends dates as utc midnight, new Date() would show the day before west of utc
 const format_date = (iso) => iso.slice(0, 10).split('-').reverse().join('/')
 
+//put validates the whole invoice, so the status goes back with everything else
+const invoice_with_status = (inv, status) => ({
+  client_id: inv.client_id,
+  issue_date: inv.issue_date.slice(0, 10),
+  due_date: inv.due_date ? inv.due_date.slice(0, 10) : null,
+  status,
+  tax_rate: inv.tax_rate,
+  notes: inv.notes,
+  items: inv.items.map(({ description, quantity, unit_price }) => ({ description, quantity, unit_price })),
+})
+
 const money = (n) => '€' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function StatCards({ stats }) {
@@ -52,6 +63,16 @@ export default function Invoices() {
     }
   }
 
+  async function changeStatus(inv, status) {
+    setError('')
+    try {
+      await api.updateInvoice(inv.id, invoice_with_status(inv, status))
+      load() //stats move too when something gets paid
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   async function getPdf(inv) {
     setPdfBusy(inv.id)
     try {
@@ -95,7 +116,13 @@ export default function Invoices() {
               <span className="invtable__num">{inv.number}</span>
               <span>{inv.client?.name}</span>
               <span className="invtable__date">{format_date(inv.issue_date)}</span>
-              <span><span className={`badge badge--${inv.status}`}>{inv.status}</span></span>
+              <span>
+                <select aria-label="Status" className={`badge badge--${inv.status}`} value={inv.status} onChange={(e) => changeStatus(inv, e.target.value)}>
+                  <option value="draft">draft</option>
+                  <option value="sent">sent</option>
+                  <option value="paid">paid</option>
+                </select>
+              </span>
               <span className="r invtable__total">{money(inv.total)}</span>
               <span className="invtable__actions">
                 <button className="mini" onClick={() => getPdf(inv)} disabled={pdfBusy === inv.id}>

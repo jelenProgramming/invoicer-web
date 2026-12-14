@@ -102,6 +102,7 @@ body {
 .mini:hover { border-color: var(--accent); color: var(--accent); }
 .mini--del:hover { border-color: var(--danger); color: var(--danger); }
 .badge { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 20px; }
+select.badge { border: none; cursor: pointer; }
 .badge--paid { background: var(--accent-soft); color: var(--accent-deep); }
 .badge--sent { background: #e6ebff; color: #3340c0; }
 .badge--draft { background: #eef0ef; color: var(--muted); }
