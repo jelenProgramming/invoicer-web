@@ -21,7 +21,7 @@ Make sure the Laravel API is running (see [invoicer-api](https://github.com/jele
 ## Deploy to Vercel
 
 Push to GitHub, import on Vercel, framework preset **Vite**. Set the env var
-`VITE_API_URL` to your deployed Railway API URL (no trailing slash).
+`VITE_API_URL` to the deployed API URL (no trailing slash).
 
 ## Notes
 
