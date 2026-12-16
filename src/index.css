@@ -3,6 +3,7 @@
   --ink: #16201B;
   --paid: #1E5A3C; /* money that came in */
   --late: #B8336A; /* money past its due date */
+  --radius: 6px;
 
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
@@ -10,15 +11,24 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--font-ui); font-variant-numeric: tabular-nums; /*amounts line up in columns*/ min-height: 100vh; }
 button, input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea, a { transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, opacity 150ms ease-out; }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+  transition: background-color 9999s ease-out;
+}
 h1, h2, p { margin: 0; }
 .boot { padding: 4rem; }
 
 /* fields and buttons */
-.field { width: 100%; border: 1px solid var(--ink); border-radius: 0; padding: 0.6rem 0.75rem; background: var(--paper); color: var(--ink); outline: none; margin-bottom: 0.75rem; }
+.field { width: 100%; min-height: 42px; border: 1px solid var(--ink); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--paper); color: var(--ink); outline: none; margin-bottom: 0.75rem; }
 .field:focus { outline: 2px solid var(--paid); outline-offset: -1px; }
 .field--area { resize: vertical; }
-.btn { border: 2px solid currentColor; border-radius: 0; background: transparent; font-weight: 700; padding: 0.5rem 1rem; cursor: pointer; white-space: nowrap; }
+.btn { min-height: 42px; border: 1.5px solid currentColor; border-radius: var(--radius); background: transparent; font-weight: 700; padding: 0.5rem 1rem; cursor: pointer; white-space: nowrap; }
 .btn--primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn:hover:not(:disabled) { opacity: 0.88; }
 .btn:disabled { cursor: default; opacity: 0.6; }
 .link { border: none; background: none; padding: 0.25rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .link--quiet { text-decoration: none; } /* delete stays quiet next to PDF, it shows itself on hover */
@@ -30,15 +40,21 @@ h1, h2, p { margin: 0; }
 /* login: paid green, the state everyone wants to end up in */
 .auth { min-height: 100vh; padding: 4rem; background: var(--paid); color: var(--paper); }
 .auth__card { max-width: 24rem; }
-.auth__brand { font-size: 2.25rem; font-weight: 700; }
-.auth__tag { margin: 0.5rem 0 2rem; }
+.auth__brand { font-size: 1.625rem; font-weight: 600; }
+.auth__tag { margin: 0.5rem 0 2rem; opacity: 0.9; }
 .auth__switch { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; }
 .auth__switch button { border: none; background: none; padding: 0 0 0.25rem; cursor: pointer; font-weight: 700; color: var(--paper); border-bottom: 2px solid transparent; }
 .auth__switch button.on { border-bottom-color: var(--paper); }
 .auth .field { border-color: var(--paper); }
+.auth .field:focus { outline: 2px solid var(--paper); outline-offset: 2px; }
+.auth__pw { position: relative; margin-bottom: 0.75rem; }
+.auth__pw .field { margin-bottom: 0; padding-right: 4.5rem; }
+.auth__pwToggle { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--ink); font-size: 0.8125rem; font-weight: 600; padding: 0.25rem 0.5rem; cursor: pointer; border-radius: 4px; }
+.auth__pwToggle:hover { background: rgba(22, 32, 27, 0.08); }
 .auth__error { font-weight: 700; margin-bottom: 0.75rem; }
-.auth__btn { border: none; background: var(--paper); color: var(--paid); font-weight: 700; padding: 0.75rem 1.5rem; cursor: pointer; }
-.auth__btn:disabled { opacity: 0.6; }
+.auth__btn { min-height: 42px; border: none; border-radius: var(--radius); background: var(--paper); color: var(--paid); font-weight: 700; padding: 0.5rem 1.5rem; cursor: pointer; }
+.auth__btn:hover:not(:disabled) { opacity: 0.9; }
+.auth__btn:disabled { opacity: 0.6; cursor: default; }
 
 /* shell */
 .topbar { display: flex; align-items: baseline; gap: 2.5rem; padding: 2rem 4rem 0; }
@@ -67,7 +83,7 @@ h1, h2, p { margin: 0; }
 .invtable__row { padding: 0.4rem 0; }
 .invtable__date, .invtable__due { white-space: nowrap; }
 .invtable__num { font-weight: 700; }
-.invtable__status .field { margin: 0; padding: 0.25rem 0.5rem; width: auto; }
+.invtable__status .field { margin: 0; min-height: 36px; padding: 0.25rem 0.5rem; width: auto; }
 .invtable__total { font-weight: 700; }
 .invtable__row--paid .invtable__total { color: var(--paid); }
 .invtable__row--late .invtable__due { color: var(--late); font-weight: 700; }
@@ -116,4 +132,8 @@ h1, h2, p { margin: 0; }
   .items__head { display: none; }
   .items__row { grid-template-columns: 1fr 1fr 1fr auto; margin-bottom: 1rem; }
   .items__row .field:first-child { grid-column: 1 / -1; } /* description gets its own line */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
